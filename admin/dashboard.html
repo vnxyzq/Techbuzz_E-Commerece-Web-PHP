@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard &mdash; TechBuzz</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" rel="stylesheet">
+<link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+<link href="../assets/css/admin.css" rel="stylesheet">
+</head>
+
+<body>
+<div id="admin-sidebar" class="admin-sidebar"></div>
+<main class="admin-main">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Dashboard Overview</h1>
+    <div class="d-flex gap-2">
+      <a href="products.html" class="btn btn-dark btn-sm">Add Product</a>
+      <a href="orders.html" class="btn btn-outline-dark btn-sm">View Orders</a>
+    </div>
+  </div>
+  <div class="row g-3 mb-4" id="stats-row"></div>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card p-3">
+        <h5 class="mb-3">Recent Orders</h5>
+        <div class="table-responsive-wrap"><table class="table table-sm" id="recent-orders-table">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card p-3">
+        <h5 class="mb-3">Low Stock Alerts (&lt; 5)</h5>
+        <ul class="list-group list-group-flush" id="low-stock-list"></ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/cart.js"></script>
+<script src="../assets/js/shop.js"></script>
+<script src='../assets/js/admin.js'></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  renderAdminSidebar('dashboard');
+  if (!await guardAdminSession()) return;
+  const s = (await apiRequest('/dashboard/stats.php')).data;
+  const cards = [
+    ['Total Products', s.total_products],
+    ['Total Orders', s.total_orders],
+    ['Pending Orders', s.pending_orders],
+    ['Completed Orders', s.completed_orders],
+    ['Total Customers', s.total_customers],
+    ['Total Sales', formatPHP(s.total_sales)],
+  ];
+  document.getElementById('stats-row').innerHTML = cards.map(([k, v]) => `<div class="col-md-4 col-xl-2"><div class="stat-card"><div class="small text-muted">${k}</div><div class="fs-5 fw-bold mt-1">${v}</div></div></div>`).join('');
+  document.getElementById('low-stock-list').innerHTML = (s.low_stock || []).map(p => `<li class="list-group-item d-flex justify-content-between"><span>${p.name}</span><span class="badge bg-danger">${p.stock_quantity}</span></li>`).join('') || '<li class="list-group-item text-muted">All stock healthy</li>';
+  const ordRes = await apiRequest('/orders/list.php?limit=10');
+  const tbody = document.querySelector('#recent-orders-table tbody');
+  tbody.innerHTML = (ordRes.data?.orders || []).map(o => `<tr><td><a href="order-details.html?id=${o.id}">${o.order_number}</a></td><td>${o.customer_name}</td><td>${formatPHP(o.total)}</td><td>${statusBadge(o.status)}</td></tr>`).join('');
+  $('#recent-orders-table').DataTable({ pageLength: 10, order: [] });
+});
+</script>
+</body></html>

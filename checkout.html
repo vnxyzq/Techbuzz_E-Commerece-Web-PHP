@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — TechBuzz</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" rel="stylesheet">
+  <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+  <link href="assets/css/theme.css" rel="stylesheet">
+
+  <style>
+    .payment-methods {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+    }
+
+    .pm-btn {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: .85rem .5rem;
+      border: 2px solid #e5e7eb;
+      background: #fff;
+      border-radius: .85rem;
+      cursor: pointer;
+      transition: border-color .15s, transform .15s, background .15s, box-shadow .15s;
+    }
+
+    .pm-btn:hover:not(.pm-disabled) {
+      border-color: #111;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, .06);
+    }
+
+    .pm-btn.active {
+      border-color: #111;
+      background: #f9fafb;
+      box-shadow: 0 0 0 3px rgba(17, 17, 17, .08);
+    }
+
+    .pm-btn.pm-disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .pm-btn.pm-disabled::after {
+      content: "\f023";
+      font-family: "Font Awesome 6 Free";
+      font-weight: 900;
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: .7rem;
+      color: #6b7280;
+    }
+
+    .pm-logo {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .shipping-free {
+      color: #16a34a;
+      font-weight: 700;
+    }
+
+    #shipping-note {
+      font-size: .8rem;
+    }
+
+    .co-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: .6rem;
+      font-size: .82rem;
+      margin-bottom: .55rem;
+    }
+
+    .co-item-left {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .co-item-name {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: .35rem;
+      flex-wrap: wrap;
+    }
+
+    .co-item-qty {
+      color: #6b7280;
+      font-size: .72rem;
+      margin-top: 2px;
+    }
+
+    .co-item-right {
+      text-align: right;
+      flex: none;
+    }
+
+    .co-sale-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: .2rem;
+      padding: .1rem .4rem;
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #fff;
+      font-size: .58rem;
+      font-weight: 800;
+      letter-spacing: .3px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      line-height: 1.1;
+      box-shadow: 0 1px 3px rgba(220, 38, 38, .35);
+    }
+
+    .co-sale-ribbon i {
+      font-size: .55rem;
+    }
+
+    .co-sale-price {
+      color: #dc2626;
+      font-weight: 700;
+    }
+
+    .co-old-price {
+      color: #9ca3af;
+      text-decoration: line-through;
+      font-size: .72rem;
+      display: block;
+      margin-top: 1px;
+      font-weight: 500;
+    }
+
+    .co-save-note {
+      color: #16a34a;
+      font-size: .68rem;
+      font-weight: 600;
+      margin-top: 1px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="site-navbar"></div>
+
+  <div class="container py-5">
+
+    <h1 class="mb-4">Checkout</h1>
+
+    <div id="checkout-diff" class="alert alert-warning d-none"></div>
+
+    <div class="row g-4">
+
+      <div class="col-lg-7">
+
+        <form id="checkout-form" class="card-tb p-4" novalidate>
+
+          <div id="no-address-block" class="d-none">
+            <div class="text-center py-4">
+              <i class="fa-solid fa-location-dot fa-3x text-muted mb-3"></i>
+              <h5 class="mb-2">You don't have a Saved Address yet</h5>
+              <p class="text-muted mb-3">Please create a delivery address to continue checkout.</p>
+              <a href="account.html#addresses" class="btn-tb">
+                <i class="fa-solid fa-plus me-1"></i>Create Address
+              </a>
+            </div>
+          </div>
+
+          <div id="customer-info-block">
+
+            <div class="mb-3">
+              <label class="form-label">Full Name *</label>
+              <input type="text" name="customer_name" class="form-control" required>
+            </div>
+
+            <div class="row g-3 mb-3">
+
+              <div class="col-md-6">
+                <label class="form-label">Email *</label>
+                <input type="email" name="customer_email" class="form-control" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Contact Number (+639XX or 09XX) *</label>
+                <input type="text" name="customer_phone" class="form-control" required>
+              </div>
+
+            </div>
+
+          </div>
+
+          <div id="address-block" class="mb-3">
+            <label class="form-label">Delivery Address (Philippines) *</label>
+            <textarea name="delivery_address" class="form-control" rows="2" required></textarea>
+          </div>
+
+          <div id="saved-addresses-box" class="mb-3 d-none"></div>
+
+          <div id="payment-block" class="mb-4">
+
+            <label class="form-label">Payment Method *</label>
+
+            <div class="payment-methods" id="payment-methods">
+
+              <button type="button" class="pm-btn active" data-method="Cash on Delivery" aria-label="Cash on Delivery"
+                title="Cash on Delivery">
+                <img class="pm-logo" src="https://cdn-icons-png.flaticon.com/512/2897/2897832.png"
+                  alt="Cash on Delivery">
+              </button>
+
+              <button type="button" class="pm-btn pm-disabled" data-method="GCash" aria-label="GCash" title="GCash">
+                <img class="pm-logo"
+                  src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTocpF48iqQIIriWyI16RYrxWfmF6RmgFGUkX-j59SGKQ&s"
+                  alt="GCash">
+              </button>
+
+              <button type="button" class="pm-btn pm-disabled" data-method="Maya" aria-label="Maya" title="Maya">
+                <img class="pm-logo"
+                  src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdKDvKye8EyPfip1P4dHtJBO6uSB0TX8xhqGF7n_ltZg&s=10"
+                  alt="Maya">
+              </button>
+
+              <button type="button" class="pm-btn pm-disabled" data-method="Bank Transfer" aria-label="Bank Transfer"
+                title="Bank Transfer">
+                <img class="pm-logo"
+                  src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-MGVJRKCBqJP7_5wTm018f1Qvegw7T0Ce8H2FC7y_Zw&s=10"
+                  alt="Bank Transfer">
+              </button>
+
+            </div>
+
+            <input type="hidden" name="payment_method" id="payment-method-input" value="Cash on Delivery">
+
+          </div>
+
+          <div id="notes-block" class="mb-4">
+            <label class="form-label">Order Notes (Optional)</label>
+            <textarea name="order_notes" class="form-control" rows="2"></textarea>
+          </div>
+
+          <button type="submit" id="place-order-btn" class="btn-tb w-100">
+            Place Order
+          </button>
+
+        </form>
+
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card-tb p-4" id="order-summary"></div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+  <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/cart.js"></script>
+  <script src="assets/js/shop.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+
+      const el = id => document.getElementById(id);
+
+      const show = (...ids) => ids.forEach(id => el(id)?.classList.remove('d-none'));
+      const hide = (...ids) => ids.forEach(id => el(id)?.classList.add('d-none'));
+
+      const SELECTION_KEY = 'tb_cart_selection';
+
+      const getSelection = () => {
+        try {
+          return JSON.parse(localStorage.getItem(SELECTION_KEY) || '[]').map(Number);
+        } catch {
+          return [];
+        }
+      };
+
+      const WAREHOUSE = {
+        name: 'Almiya Haven Hub',
+        address: 'Pasabungan, Mandaue City, Cebu',
+        lat: 10.3566,
+        lng: 123.9407
+      };
+
+      const SHIPPING = {
+        baseFee: 50,
+        perKm: 5,
+        minimumFee: 80,
+        maximumFee: 400,
+        freeThreshold: 2000
+      };
+
+      const CITY_COORDS = {
+        'mandaue': [10.3236, 123.9222],
+        'cebu city': [10.3157, 123.8854],
+        'lapu-lapu': [10.3103, 123.9494],
+        'talisay': [10.2447, 123.8494],
+        'danao': [10.5208, 124.0272],
+        'toledo': [10.3792, 123.6389],
+        'minglanilla': [10.2448, 123.7964],
+        'consolacion': [10.3767, 123.9572],
+        'liloan': [10.3994, 123.9994],
+        'compostela': [10.4556, 124.0119],
+        'carcar': [10.1069, 123.6402],
+        'bogo': [11.0522, 124.0055],
+        'manila': [14.5995, 120.9842],
+        'quezon city': [14.6760, 121.0437],
+        'makati': [14.5547, 121.0244],
+        'davao': [7.1907, 125.4553],
+        'iloilo': [10.7202, 122.5621],
+        'bacolod': [10.6765, 122.9509],
+        'tacloban': [11.2543, 125.0039],
+        'tagbilaran': [9.6412, 123.8516],
+        'bohol': [9.8500, 124.1435]
+      };
+
+      const haversine = (lat1, lon1, lat2, lon2) => {
+        const R = 6371;
+        const toRad = d => d * Math.PI / 180;
+
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) *
+          Math.cos(toRad(lat2)) *
+          Math.sin(dLon / 2) ** 2;
+
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      const matchCity = address => {
+        const lower = (address || '').toLowerCase();
+        let best = null;
+
+        for (const [key, coords] of Object.entries(CITY_COORDS)) {
+          if (lower.includes(key) && (!best || key.length > best.name.length)) {
+            best = { name: key, coords };
+          }
+        }
+
+        return best;
+      };
+
+      const geocodeAddress = async address => {
+        if (!address || address.trim().length < 3) return null;
+
+        const local = matchCity(address);
+
+        if (local) return local;
+
+        try {
+          const url =
+            'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' +
+            encodeURIComponent(address.trim() + ', Philippines');
+
+          const res = await fetch(url, {
+            headers: { 'Accept': 'application/json' }
+          });
+
+          const data = await res.json();
+
+          if (Array.isArray(data) && data[0]) {
+            return {
+              name: data[0].display_name,
+              coords: [
+                parseFloat(data[0].lat),
+                parseFloat(data[0].lon)
+              ]
+            };
+          }
+        } catch (err) { }
+
+        return null;
+      };
+
+      const computeShippingFee = (distanceKm, subtotal) => {
+        if (subtotal >= SHIPPING.freeThreshold) {
+          return {
+            fee: 0,
+            free: true,
+            distanceKm
+          };
+        }
+
+        const raw = SHIPPING.baseFee + distanceKm * SHIPPING.perKm;
+
+        return {
+          fee: Math.min(
+            SHIPPING.maximumFee,
+            Math.max(SHIPPING.minimumFee, Math.round(raw))
+          ),
+          free: false,
+          distanceKm
+        };
+      };
+
+      const itemSaleInfo = it => {
+        const unit = Number(it.unit_price ?? 0);
+        let regular;
+
+        if (it.regular_price != null) {
+          regular = Number(it.regular_price);
+        } else if (it.regular_price_cents != null) {
+          regular = Number(it.regular_price_cents) / 100;
+        } else if (it.original_price != null) {
+          regular = Number(it.original_price);
+        } else if (it.price != null) {
+          regular = Number(it.price);
+        } else {
+          regular = unit;
+        }
+
+        const explicitSale =
+          Boolean(Number(it.is_on_sale ?? 0)) ||
+          it.is_on_sale === true;
+
+        const onSale = explicitSale || regular > unit;
+        const saving = onSale ? Math.max(0, regular - unit) : 0;
+
+        const pct = onSale && regular > 0
+          ? Math.round((1 - unit / regular) * 100)
+          : 0;
+
+        return { onSale, unit, regular, saving, pct };
+      };
+
+      const checkoutItemRow = it => {
+        const s = itemSaleInfo(it);
+
+        const ribbon = s.onSale
+          ? `<span class="co-sale-ribbon">
+                <i class="fa-solid fa-tag"></i>
+                ${s.pct > 0 ? `-${s.pct}%` : 'SALE'}
+               </span>`
+          : '';
+
+        const right = s.onSale && s.saving > 0
+          ? `<span class="co-sale-price">${formatPHP(it.line_total)}</span>
+               <span class="co-old-price">${formatPHP(s.regular * Number(it.quantity || 1))}</span>
+               <div class="co-save-note">Save ${formatPHP(s.saving * Number(it.quantity || 1))}</div>`
+          : `<span>${formatPHP(it.line_total)}</span>`;
+
+        return `
+            <div class="co-item">
+                <div class="co-item-left">
+                    <div class="co-item-name">${it.name} ${ribbon}</div>
+                    <div class="co-item-qty">
+                        Qty: ${it.quantity} × ${formatPHP(it.unit_price)}
+                    </div>
+                </div>
+                <div class="co-item-right">${right}</div>
+            </div>
+        `;
+      };
+
+      document.querySelectorAll('#payment-methods .pm-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.classList.contains('pm-disabled')) {
+            showToast('Disabled for demo', 'error');
+            return;
+          }
+
+          document.querySelectorAll('#payment-methods .pm-btn')
+            .forEach(b => b.classList.remove('active'));
+
+          btn.classList.add('active');
+
+          el('payment-method-input').value = btn.dataset.method;
+        });
+      });
+
+      let isLoggedIn = false;
+      let addrs = [];
+
+      try {
+        await initAppConfig();
+
+        const prof = await apiRequest('/customer/profile.php');
+
+        isLoggedIn = !!prof.data?.loggedIn;
+
+        if (isLoggedIn) {
+          const u = prof.data.user || {};
+
+          addrs = Array.isArray(prof.data.addresses)
+            ? prof.data.addresses
+            : [];
+
+          const form = el('checkout-form');
+
+          if (form.customer_name && !form.customer_name.value) {
+            form.customer_name.value = u.full_name || '';
+          }
+
+          if (form.customer_email && !form.customer_email.value) {
+            form.customer_email.value = u.email || '';
+          }
+
+          if (form.customer_phone && !form.customer_phone.value) {
+            form.customer_phone.value = u.phone || '';
+          }
+        }
+      } catch (err) { }
+
+      if (isLoggedIn && addrs.length === 0) {
+        show('no-address-block');
+
+        hide(
+          'customer-info-block',
+          'address-block',
+          'saved-addresses-box',
+          'payment-block',
+          'notes-block'
+        );
+
+        el('place-order-btn').disabled = true;
+
+      } else if (isLoggedIn && addrs.length > 0) {
+
+        hide(
+          'no-address-block',
+          'customer-info-block',
+          'address-block'
+        );
+
+        show(
+          'saved-addresses-box',
+          'payment-block',
+          'notes-block'
+        );
+
+        const box = el('saved-addresses-box');
+
+        const opts = addrs.map((a, i) => {
+          const label = a.label || `Address ${i + 1}`;
+          const line = a.address_line || '';
+          const city = a.city || '';
+
+          return `
+                <option value="${i}" ${Number(a.is_default) ? 'selected' : ''}>
+                    ${label} — ${line}${city ? ', ' + city : ''}
+                </option>
+            `;
+        }).join('');
+
+        box.classList.remove('d-none');
+
+        box.innerHTML = `
+            <label class="form-label" for="saved-addr-select">
+                Deliver to
+            </label>
+
+            <select id="saved-addr-select" class="form-select">
+                ${opts}
+            </select>
+
+            <div class="form-text">
+                Manage your addresses in your
+                <a href="account.html#addresses">account</a>.
+            </div>
+        `;
+
+        const form = el('checkout-form');
+
+        const applyAddr = () => {
+          const sel = el('saved-addr-select');
+
+          const a = addrs[Number(sel?.value ?? 0)] || addrs[0];
+
+          if (!a) return;
+
+          const parts = [
+            a.address_line,
+            a.barangay,
+            a.city,
+            a.province,
+            a.postal_code
+          ].filter(Boolean);
+
+          if (form.customer_name) {
+            form.customer_name.value =
+              a.recipient_name || form.customer_name.value || '';
+          }
+
+          if (form.customer_phone) {
+            form.customer_phone.value =
+              a.phone || form.customer_phone.value || '';
+          }
+
+          if (form.delivery_address) {
+            form.delivery_address.value = parts.join(', ');
+          }
+        };
+
+        el('saved-addr-select').addEventListener('change', () => {
+          applyAddr();
+          refreshShipping();
+        });
+
+        applyAddr();
+
+      } else {
+
+        hide('no-address-block', 'saved-addresses-box');
+
+        show(
+          'customer-info-block',
+          'address-block',
+          'payment-block',
+          'notes-block'
+        );
+      }
+
+      renderNavbar('cart');
+      renderFooter();
+
+      const cart = await syncCartBadge();
+
+      await checkCustomerModerationGate();
+
+      const sum = el('order-summary');
+      const btn = el('place-order-btn');
+
+      const allItems = cart?.items || [];
+
+      let selectedIds = getSelection();
+      let items;
+
+      if (selectedIds.length > 0) {
+        items = allItems.filter(i =>
+          selectedIds.includes(Number(i.product_id))
+        );
+
+        if (items.length === 0) {
+          items = allItems;
+          selectedIds = allItems.map(i => Number(i.product_id));
+        }
+      } else {
+        items = allItems;
+        selectedIds = allItems.map(i => Number(i.product_id));
+      }
+
+      const subtotal = items.reduce(
+        (s, i) => s + Number(i.line_total || 0),
+        0
+      );
+
+      const totalSavings = items.reduce((s, i) => {
+        const info = itemSaleInfo(i);
+
+        return s + (
+          info.onSale
+            ? info.saving * Number(i.quantity || 1)
+            : 0
+        );
+      }, 0);
+
+      if (items.length === 0) {
+        sum.innerHTML = '<p class="text-muted mb-0">Your cart is empty.</p>';
+        btn.disabled = true;
+        return;
+      }
+
+      let shippingState = {
+        fee: 0,
+        free: false,
+        distanceKm: null,
+        loading: false,
+        addressKey: ''
+      };
+
+      const renderSummary = () => {
+
+        const baseShipping = shippingState.fee || 0;
+
+        const grandTotal = subtotal + baseShipping;
+
+        let shippingRow;
+
+        if (shippingState.loading) {
+
+          shippingRow = `
+                <div class="d-flex justify-content-between small mb-2">
+                    <span>Shipping (J&T)</span>
+                    <span class="text-muted">Calculating…</span>
+                </div>
+            `;
+
+        } else if (shippingState.free) {
+
+          shippingRow = `
+                <div class="d-flex justify-content-between small mb-2">
+                    <span>Shipping (J&T)</span>
+                    <span class="shipping-free">FREE</span>
+                </div>
+            `;
+
+        } else if (shippingState.distanceKm != null) {
+
+          shippingRow = `
+                <div class="d-flex justify-content-between small mb-2">
+                    <span>
+                        Shipping (J&T)
+                        <small class="text-muted">
+                            ~${shippingState.distanceKm.toFixed(1)} km
+                        </small>
+                    </span>
+                    <span>${formatPHP(baseShipping)}</span>
+                </div>
+            `;
+
+        } else {
+
+          shippingRow = `
+                <div class="d-flex justify-content-between small mb-2">
+                    <span>Shipping (J&T)</span>
+                    <span class="text-muted">Enter address</span>
+                </div>
+            `;
+        }
+
+        sum.innerHTML = `
+            <h4 class="mb-3">Order Review</h4>
+
+            ${totalSavings > 0 ? `
+                <div class="alert alert-success py-2 mb-3 small">
+                    <i class="fa-solid fa-tags me-1"></i>
+                    You're saving
+                    <strong>${formatPHP(totalSavings)}</strong>
+                    on sale items
+                </div>
+            ` : ''}
+
+            ${items.map(checkoutItemRow).join('')}
+
+            <hr>
+
+            <div class="d-flex justify-content-between small mb-2">
+                <span>Subtotal</span>
+                <span>${formatPHP(subtotal)}</span>
+            </div>
+
+            ${shippingRow}
+
+            <hr>
+
+            <div class="d-flex justify-content-between fw-bold fs-5">
+                <span>Total</span>
+                <span>${formatPHP(grandTotal)}</span>
+            </div>
+
+            <div class="mt-3" id="shipping-note"></div>
+        `;
+
+        const noteEl = el('shipping-note');
+
+        if (noteEl) {
+
+          if (shippingState.free) {
+
+            noteEl.innerHTML = `
+                    <div class="alert alert-success py-2 mb-0">
+                        <i class="fa-solid fa-truck-fast me-1"></i>
+                        Free shipping unlocked — order is
+                        ₱${SHIPPING.freeThreshold.toLocaleString()}+
+                    </div>
+                `;
+
+          } else if (shippingState.distanceKm != null) {
+
+            noteEl.innerHTML = `
+                    <div class="alert alert-light border py-2 mb-0">
+                        <i class="fa-solid fa-warehouse me-1"></i>
+                        Ships from
+                        <strong>${WAREHOUSE.name}</strong>,
+                        ${WAREHOUSE.address}.
+                        J&T Express estimate based on
+                        ~${shippingState.distanceKm.toFixed(1)} km.
+                    </div>
+                `;
+          }
+        }
+      };
+
+      const refreshShipping = async () => {
+
+        const form = el('checkout-form');
+
+        const address = (form.delivery_address?.value || '').trim();
+
+        if (subtotal >= SHIPPING.freeThreshold) {
+
+          shippingState = {
+            fee: 0,
+            free: true,
+            distanceKm: null,
+            loading: false,
+            addressKey: address
+          };
+
+          renderSummary();
+          return;
+        }
+
+        if (!address) {
+
+          shippingState = {
+            fee: 0,
+            free: false,
+            distanceKm: null,
+            loading: false,
+            addressKey: ''
+          };
+
+          renderSummary();
+          return;
+        }
+
+        if (
+          shippingState.addressKey === address &&
+          shippingState.distanceKm != null
+        ) {
+          renderSummary();
+          return;
+        }
+
+        shippingState = {
+          fee: shippingState.fee,
+          free: false,
+          distanceKm: shippingState.distanceKm,
+          loading: true,
+          addressKey: address
+        };
+
+        renderSummary();
+
+        const geo = await geocodeAddress(address);
+
+        if (!geo) {
+
+          shippingState = {
+            fee: SHIPPING.minimumFee,
+            free: false,
+            distanceKm: null,
+            loading: false,
+            addressKey: address
+          };
+
+          renderSummary();
+          return;
+        }
+
+        const dist = haversine(
+          WAREHOUSE.lat,
+          WAREHOUSE.lng,
+          geo.coords[0],
+          geo.coords[1]
+        );
+
+        const { fee, free } = computeShippingFee(dist, subtotal);
+
+        shippingState = {
+          fee,
+          free,
+          distanceKm: dist,
+          loading: false,
+          addressKey: address
+        };
+
+        renderSummary();
+      };
+
+      renderSummary();
+
+      const addrField = el('checkout-form').delivery_address;
+
+      if (addrField) {
+        let timer;
+
+        addrField.addEventListener('input', () => {
+          clearTimeout(timer);
+          timer = setTimeout(refreshShipping, 800);
+        });
+
+        addrField.addEventListener('blur', refreshShipping);
+      }
+
+      refreshShipping();
+
+      el('checkout-form').addEventListener('submit', async e => {
+
+        e.preventDefault();
+
+        if (btn.disabled) return;
+
+        const fd = new FormData(e.target);
+
+        const payload = Object.fromEntries(fd.entries());
+
+        payload.shipping_fee = shippingState.fee || 0;
+
+        payload.shipping_distance_km =
+          shippingState.distanceKm != null
+            ? shippingState.distanceKm.toFixed(2)
+            : '';
+
+        payload.shipping_warehouse = WAREHOUSE.address;
+
+        payload.selected_product_ids = selectedIds;
+
+
+        btn.disabled = true;
+
+        el('checkout-diff').classList.add('d-none');
+
+        try {
+
+          const res = await apiRequest('/orders/checkout.php', {
+            method: 'POST',
+            body: payload
+          });
+
+          const remaining = allItems.length - items.length;
+
+          if (remaining > 0) {
+
+            localStorage.setItem(
+              SELECTION_KEY,
+              JSON.stringify(
+                allItems
+                  .filter(i =>
+                    !selectedIds.includes(Number(i.product_id))
+                  )
+                  .map(i => Number(i.product_id))
+              )
+            );
+
+          } else {
+
+            localStorage.removeItem(SELECTION_KEY);
+          }
+
+          const orderNumber = res?.data?.order_number ?? res?.order_number;
+
+          if (!orderNumber) {
+            console.error('Unexpected checkout response:', res);
+            throw new Error(
+              res?.message || res?.data?.message ||
+              'Checkout response did not include an order number. Please contact support before placing the order again.'
+            );
+          }
+
+          window.location.href =
+            `confirmation.html?order=${encodeURIComponent(orderNumber)}`;
+
+        } catch (err) {
+
+          btn.disabled = false;
+
+          if (
+            err.status === 409 &&
+            Array.isArray(err.payload?.changes)
+          ) {
+
+            const diffBox = el('checkout-diff');
+
+            diffBox.innerHTML =
+              '<strong>Changes detected:</strong> ' +
+              err.payload.changes.map(c =>
+                `Product #${c.product_id} ${c.field}: ${c.old} → ${c.new}`
+              ).join('; ');
+
+            diffBox.classList.remove('d-none');
+
+          } else {
+
+            showToast(err.message || 'Checkout failed', 'error');
+          }
+        }
+      });
+
+    });
+  </script>
+
+</body>
+
+</html>

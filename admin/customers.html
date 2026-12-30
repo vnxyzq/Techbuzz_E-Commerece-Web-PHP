@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customers &mdash; TechBuzz</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" rel="stylesheet">
+<link href="../assets/css/admin.css" rel="stylesheet">
+</head>
+<body>
+<div id="admin-sidebar" class="admin-sidebar"></div>
+<main class="admin-main">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Customer Moderation</h1>
+  </div>
+  <div class="card p-3">
+    <div class="table-responsive-wrap"><table class="table align-middle" id="customers-table">
+      <thead>
+        <tr>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Address</th>
+          <th>Status</th>
+          <th>Orders</th>
+          <th>Completed Value</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</main>
+
+<div class="modal fade" id="modModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" id="mod-form">
+      <div class="modal-header">
+        <h5 class="modal-title" id="mod-modal-title">Moderate Customer</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="customer_id" id="mod-customer-id">
+        <input type="hidden" name="action_type" id="mod-action-type">
+        <div class="mb-2 small text-muted" id="mod-customer-label"></div>
+        <div class="mb-3" id="mod-reason-group">
+          <label class="form-label">Reason *</label>
+          <textarea name="reason" id="mod-reason" class="form-control" rows="3" placeholder="Enter reason for warning or ban"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-dark" id="mod-submit-btn">Confirm</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/admin.js"></script>
+<script>
+let dtCust, modModal;
+
+function renderStatusBadge(c) {
+  const st = c.moderation_status || 'active';
+  if (st === 'banned') {
+    return `<span class="badge bg-danger">Banned</span>${c.moderation_reason ? `<div class="small text-muted">${c.moderation_reason}</div>` : ''}`;
+  }
+  if (st === 'warned') {
+    return `<span class="badge bg-warning text-dark">Warned</span>${c.moderation_reason ? `<div class="small text-muted">${c.moderation_reason}</div>` : ''}`;
+  }
+  return '<span class="badge bg-success">Active</span>';
+}
+
+function openModModal(customerId, name, actionType) {
+  document.getElementById('mod-customer-id').value = customerId;
+  document.getElementById('mod-action-type').value = actionType;
+  document.getElementById('mod-customer-label').textContent = `Customer: ${name}`;
+  document.getElementById('mod-reason').value = '';
+  const needsReason = actionType === 'warn' || actionType === 'ban';
+  document.getElementById('mod-reason-group').style.display = needsReason ? '' : 'none';
+  document.getElementById('mod-reason').required = needsReason;
+  const titles = {
+    warn: 'Warn Customer',
+    ban: 'Ban Customer',
+    unban: 'Unban Customer',
+    clear_warning: 'Clear Warning',
+  };
+  document.getElementById('mod-modal-title').textContent = titles[actionType] || 'Moderate Customer';
+  modModal.show();
+}
+
+async function loadCustomers() {
+  const res = await apiRequest('/customers/list.php');
+  const rows = (res.data?.customers || []).map(c => {
+    const safeName = (c.name || '').replace(/'/g, '&#39;');
+    const st = c.moderation_status || 'active';
+    const menuItems = [
+      `<li><button type="button" class="dropdown-item text-warning" onclick="openModModal(${c.user_id}, '${safeName}', 'warn')">Warn</button></li>`,
+      st === 'banned'
+        ? `<li><button type="button" class="dropdown-item text-success" onclick="openModModal(${c.user_id}, '${safeName}', 'unban')">Unban</button></li>`
+        : `<li><button type="button" class="dropdown-item text-danger" onclick="openModModal(${c.user_id}, '${safeName}', 'ban')">Ban</button></li>`,
+    ];
+    if (st === 'warned') {
+      menuItems.push(`<li><button type="button" class="dropdown-item" onclick="openModModal(${c.user_id}, '${safeName}', 'clear_warning')">Clear Warning</button></li>`);
+    }
+    const actionsCell = `
+      <div class="dropdown text-end">
+        <button type="button" class="btn btn-sm btn-outline-dark" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions"><i data-lucide="more-vertical"></i></button>
+        <ul class="dropdown-menu dropdown-menu-end">${menuItems.join('')}</ul>
+      </div>
+    `;
+    return [
+      c.name,
+      c.email,
+      c.phone,
+      (c.address || '-') + (c.latitude ? `<div class="small text-muted">${c.latitude}, ${c.longitude}</div>` : ''),
+      renderStatusBadge(c),
+      c.order_count,
+      formatPHP(c.completed_total),
+      actionsCell,
+    ];
+  });
+  if (dtCust) dtCust.destroy();
+  dtCust = $('#customers-table').DataTable({ data: rows });
+  ensureLucideIcons();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  renderAdminSidebar('customers');
+  if (!await guardAdminSession()) return;
+  await initAppConfig();
+  ensureLucideIcons();
+  modModal = new bootstrap.Modal(document.getElementById('modModal'));
+  await loadCustomers();
+
+  document.getElementById('mod-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+      await apiRequest('/customers/moderate.php', { method: 'POST', body: payload });
+      modModal.hide();
+      showToast('Moderation updated', 'success');
+      await loadCustomers();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+</script>
+</body></html>
